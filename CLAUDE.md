@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-`listprojects` is a Rust CLI tool that lists Git repositories in designated root directories (default: `~/dev` and `~/work`) and launches a tmux session for the selected project. It uses fuzzy finding (skim) for interactive selection and maintains a disk cache for faster startup.
+`listprojects` is a Rust CLI tool that lists Git repositories in designated root directories (default: `~/dev` and `~/work`) and opens the selected project's multiplexer session with `tnew`, a script from the author's dotfiles that must be on `PATH`. It uses fuzzy finding (skim) for interactive selection and maintains a disk cache for faster startup.
 
 ## Common Commands
 
@@ -21,7 +21,7 @@ cargo run -- --list ~/projects   # List mode with custom root directory
 ### Testing
 ```bash
 cargo test                                  # Run all tests
-cargo test test_compute_session_name        # Run a specific test
+cargo test path_is_handed_to_tnew           # Run a specific test
 ```
 
 ### Linting
@@ -40,7 +40,7 @@ cargo check               # Check without building
 2. **Pre-population**: Cached projects are immediately sent to the fuzzy finder via `prepopulate_with()`
 3. **Background Scan**: A parallel directory walker scans root directories for `.git` folders
 4. **Incremental Updates**: New projects found during scan are added to both cache and fuzzy finder in real-time
-5. **Selection & Activation**: User selects a project, and a tmux session is created/switched
+5. **Selection & Activation**: User selects a project, and the process is replaced by `tnew <path>`
 
 **Non-Interactive Mode** (`--list` flag):
 1. **Cache Loading**: Same as interactive mode
@@ -52,17 +52,15 @@ cargo check               # Check without building
 ### Key Components
 
 **main.rs**: Entry point containing:
-- `Tmux` struct: Manages tmux session lifecycle (create/attach/switch)
-  - Session names use format `{parent}/{directory}` (e.g., `dev/myproject`)
-  - Handles both in-session (switch-client) and out-of-session (attach) scenarios
+- `activate()`: replaces the process with `tnew <path>`, which owns multiplexer detection, session naming and reuse
 - Directory walking with `ignore` crate's `WalkBuilder` for parallel traversal
 - Skips: `.venv`, `node_modules`, `venv`, `__pycache__`, `.jj` directories
-- Uses `CommandExt::exec()` for tmux commands (replaces process, doesn't return)
 
 **disk_cache.rs**: Persistent caching system:
 - `Cache` struct with `HashSet<PathBuf>` for O(1) lookups
 - `add_to_cache()` returns `true` only if item is new (prevents duplicate sends to skim)
 - Cache file: plain text, one path per line
+- `prepopulate_with()` skips projects that no longer exist on disk
 - Auto-saves on `Drop` and explicit `save()` call after selection
 - Thread-safe via `Arc<Mutex<Cache>>`
 

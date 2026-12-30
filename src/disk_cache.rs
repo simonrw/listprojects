@@ -102,12 +102,16 @@ impl Cache {
         Ok(())
     }
 
-    /// Implementation for prepopulating the cache with project names.
+    /// Send the cached projects that still exist on disk.
     /// Items are sorted by current frecency score descending (highest first),
     /// so skim places the most-used projects nearest the cursor.
     pub fn prepopulate_with(&self, tx: SkimItemSender) {
         let now = now_epoch();
-        let mut sorted: Vec<_> = self.items.iter().collect();
+        let mut sorted: Vec<_> = self
+            .items
+            .iter()
+            .filter(|(path, _)| path.is_dir())
+            .collect();
         sorted.sort_by(|a, b| {
             b.1.current_score(now)
                 .partial_cmp(&a.1.current_score(now))
