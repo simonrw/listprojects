@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/simonrw/listprojects/compare/v0.1.16...v0.2.0) - 2026-12-30
+
+### Added
+
+- [**breaking**] open projects with tnew
+
 ## [0.1.16](https://github.com/simonrw/listprojects/compare/v0.1.15...v0.1.16) - 2026-10-08
 
 ### Fixed
